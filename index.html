@@ -11,7 +11,7 @@
       width: 100%;
       height: 100%;
       height: 100dvh;
-      overflow-x: hidden;
+      overflow: hidden;
       font-family: Arial, Helvetica, sans-serif;
       background: #f4f6f9;
       color: #1f2937;
@@ -55,13 +55,29 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.15s ease, color 0.15s ease;
     }
 
     .tab-btn.active {
       background: #ffffff;
       color: #1d2633;
       border-color: #ffffff;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .zoom-btn {
+      background: rgba(147, 197, 253, 0.15);
+      color: #93c5fd;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .actions a {
@@ -72,29 +88,33 @@
       white-space: nowrap;
     }
 
-    .actions a:hover { text-decoration: underline; }
-
     .frame-wrap {
       flex: 1;
       min-height: 0;
       width: 100%;
-      padding: 10px;
-      display: flex;
+      padding: 8px;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #f4f6f9;
+    }
+
+    .scale-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
     }
 
     iframe {
-      flex: 1;
       width: 100%;
       height: 100%;
-      min-height: 0;
       border: 1px solid #e5e7eb;
       border-radius: 8px;
       background: #ffffff;
       display: block;
+      transform-origin: top left;
     }
 
-    /* Ajustes específicos para celular */
-    @media (max-width: 640px) {
+    @media (max-width: 768px) {
       .topbar {
         padding: 8px 10px;
         gap: 8px;
@@ -103,10 +123,6 @@
       .brand {
         font-size: 12px;
         flex: 1;
-      }
-
-      .actions a {
-        font-size: 11px;
       }
 
       .tabs {
@@ -129,8 +145,6 @@
 
       iframe {
         border-radius: 4px;
-        border-left: none;
-        border-right: none;
       }
     }
   </style>
@@ -139,7 +153,8 @@
   <div class="topbar">
     <div class="brand">CONTROL DIARIO OPERATIVO — EPM</div>
     <div class="actions">
-      <a id="link-directo" href="novedades.html" target="_blank" rel="noopener">Abrir solo ↗</a>
+      <button id="btn-ajuste" class="zoom-btn" onclick="alternarAjuste()">Vista: Ajustada</button>
+      <a id="link-directo" href="novedades.html" target="_blank" rel="noopener">Solo ↗</a>
     </div>
     <div class="tabs">
       <button class="tab-btn active" data-src="novedades.html" onclick="cambiarTab(this)">1. Novedades</button>
@@ -148,18 +163,78 @@
     </div>
   </div>
 
-  <div class="frame-wrap">
-    <iframe id="visor-reporte" src="novedades.html" title="Visor de Reportes"></iframe>
+  <div class="frame-wrap" id="frame-wrap">
+    <div class="scale-container" id="scale-container">
+      <iframe id="visor-reporte" src="novedades.html" title="Visor de Reportes" onload="ajustarReporte()"></iframe>
+    </div>
   </div>
 
   <script>
+    let modoAjustado = true;
+
     function cambiarTab(btn) {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       const src = btn.getAttribute("data-src");
-      document.getElementById("visor-reporte").src = src;
+      const iframe = document.getElementById("visor-reporte");
+      iframe.style.transform = "none";
+      iframe.style.width = "100%";
+      iframe.style.height = "100%";
+      iframe.src = src;
       document.getElementById("link-directo").href = src;
     }
+
+    function alternarAjuste() {
+      modoAjustado = !modoAjustado;
+      document.getElementById("btn-ajuste").textContent = modoAjustado ? "Vista: Ajustada" : "Vista: 100%";
+      ajustarReporte();
+    }
+
+    function ajustarReporte() {
+      const wrap = document.getElementById("frame-wrap");
+      const container = document.getElementById("scale-container");
+      const iframe = document.getElementById("visor-reporte");
+
+      // Restablecer antes de medir
+      iframe.style.transform = "none";
+      iframe.style.width = "100%";
+      iframe.style.height = "100%";
+      container.style.width = "100%";
+      container.style.height = "100%";
+
+      if (!modoAjustado) return;
+
+      try {
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+        if (!doc || !doc.body) return;
+
+        // Medir el ancho real de la tabla más ancha del reporte
+        const anchoDisponible = wrap.clientWidth - 8;
+        const anchoContenido = Math.max(
+          doc.documentElement.scrollWidth,
+          doc.body.scrollWidth
+        );
+
+        if (anchoContenido > anchoDisponible && anchoDisponible > 0) {
+          const escala = anchoDisponible / anchoContenido;
+          iframe.style.width = anchoContenido + "px";
+
+          const altoContenido = Math.max(
+            doc.documentElement.scrollHeight,
+            doc.body.scrollHeight
+          );
+          iframe.style.height = altoContenido + "px";
+          iframe.style.transform = "scale(" + escala + ")";
+
+          container.style.width = Math.ceil(anchoContenido * escala) + "px";
+          container.style.height = Math.ceil(altoContenido * escala) + "px";
+        }
+      } catch (e) {
+        // Si el navegador bloquea la lectura interna, mantiene el 100%
+      }
+    }
+
+    window.addEventListener("resize", ajustarReporte);
   </script>
 </body>
 </html>
