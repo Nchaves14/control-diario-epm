@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Control Operativo Diario — EPM</title>
   <style>
     :root {
@@ -323,6 +326,20 @@
   </main>
 
   <script>
+    const cacheBust = Date.now();
+
+    function construirUrlSinCache(src) {
+      const separador = src.includes("?") ? "&" : "?";
+      return `${src}${separador}v=${cacheBust}`;
+    }
+
+    function cargarSrcEnIframe(src) {
+      const iframe = document.getElementById("visor-reporte");
+      resetearEstilosIframe();
+      iframe.src = construirUrlSinCache(src);
+      document.getElementById("link-directo").href = src;
+    }
+
     function cambiarTab(btn) {
       document.querySelectorAll(".tab-btn").forEach(b => {
         b.classList.remove("active");
@@ -332,10 +349,7 @@
       btn.setAttribute("aria-selected", "true");
 
       const src = btn.getAttribute("data-src");
-      const iframe = document.getElementById("visor-reporte");
-      resetearEstilosIframe();
-      iframe.src = src;
-      document.getElementById("link-directo").href = src;
+      cargarSrcEnIframe(src);
     }
 
     function resetearEstilosIframe() {
@@ -383,6 +397,12 @@
         // Mantiene vista estándar si el navegador restringe el acceso al documento interno
       }
     }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const activa = document.querySelector(".tab-btn.active");
+      const srcInicial = activa ? activa.getAttribute("data-src") : "novedades.html";
+      cargarSrcEnIframe(srcInicial);
+    });
 
     window.addEventListener("resize", ajustarReporte);
   </script>
